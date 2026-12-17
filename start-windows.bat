@@ -18,7 +18,7 @@ if not exist ".env" (
 )
 
 rem Open the browser 3 seconds later, after the app has started
-start "" /min cmd /c "timeout /t 3 >nul & start http://localhost:3000"
+start "" /min cmd /c "timeout /t 3 >nul & start http://127.0.0.1:3000"
 
 node server.js
 

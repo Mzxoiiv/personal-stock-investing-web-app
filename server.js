@@ -303,11 +303,23 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-// يعمل على جهازك فقط (127.0.0.1) ولا يمكن لأحد على الشبكة الوصول إليه
+// يعمل على جهازك فقط (127.0.0.1 و ::1) ولا يمكن لأحد على الشبكة الوصول إليه
+server.on('error', (e) => {
+  console.log('');
+  if (e.code === 'EADDRINUSE') {
+    console.log(`  ✗ المنفذ ${PORT} مستخدم: التطبيق يعمل غالباً في نافذة أخرى. أغلقها أو افتح http://127.0.0.1:${PORT}`);
+    console.log(`  ✗ Port ${PORT} is already in use: the app is probably already running in another window.`);
+  } else {
+    console.log('  ✗ تعذّر تشغيل التطبيق / Could not start the app:', e.code || e.message);
+  }
+  setTimeout(() => process.exit(1), 100);
+});
 server.listen(PORT, '127.0.0.1', () => {
+  // بعض أجهزة ويندوز تفتح localhost عبر IPv6، لذلك نستمع عليه أيضاً إن توفر
+  http.createServer((req, res) => server.emit('request', req, res)).on('error', () => {}).listen(PORT, '::1');
   console.log('');
   console.log('  ✓ التطبيق يعمل الآن. افتح هذا الرابط في المتصفح:');
-  console.log(`    http://localhost:${PORT}`);
+  console.log(`    http://127.0.0.1:${PORT}`);
   console.log('');
   console.log(`  مفتاح Finnhub: ${FINNHUB_KEY ? 'موجود ✓' : 'غير موجود (الأسعار الأمريكية ستكون متأخرة)'}`);
   if (DEMO) console.log('  ⚠ الوضع التجريبي مفعّل: الأسعار وهمية للتجربة فقط');

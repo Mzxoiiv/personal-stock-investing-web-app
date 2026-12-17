@@ -5,7 +5,7 @@ if ! command -v node >/dev/null 2>&1; then
   read -p "Press Enter to close"; exit 1
 fi
 [ -f .env ] || echo "Note: no .env file found in this folder. US prices will be delayed."
-(sleep 3; open http://localhost:3000) &
+(sleep 3; open http://127.0.0.1:3000) &
 node server.js
 echo "The app stopped. If you see an error above, take a screenshot of this window."
 read -p "Press Enter to close"
