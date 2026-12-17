@@ -29,6 +29,14 @@ const FINNHUB_KEY = (process.env.FINNHUB_API_KEY || '').trim();
 const ARGAAM_KEY = (process.env.ARGAAM_API_KEY || '').trim();
 const DEMO = /^(1|true|yes)$/i.test((process.env.DEMO_MODE || '').trim());
 const PUBLIC_DIR = path.join(__dirname, 'public');
+const HOST = (process.env.HOST || '127.0.0.1').trim();
+const APP_PASSWORD = (process.env.APP_PASSWORD || '').trim();
+const IS_LOCAL = HOST === '127.0.0.1' || HOST === 'localhost' || HOST === '::1';
+if (!IS_LOCAL && APP_PASSWORD.length < 8) {
+  console.log('  ✗ APP_PASSWORD (8 characters or more) is required when the app is hosted online.');
+  console.log('  ✗ كلمة المرور APP_PASSWORD مطلوبة (8 أحرف على الأقل) عند تشغيل التطبيق على الإنترنت.');
+  process.exit(1);
+}
 
 // ---------- 2) أدوات مساعدة ----------
 async function fetchJSON(url, headers = {}) {
@@ -247,7 +255,24 @@ function parseSymbols(market, str) {
   return [...new Set(String(str || '').split(',').map((s) => s.trim().toUpperCase()).filter((s) => SYMBOL_RE[market] && SYMBOL_RE[market].test(s)))].slice(0, 60);
 }
 
+// كلمة مرور بسيطة عند الاستضافة على الإنترنت (اسم المستخدم أي شيء)
+const crypto = require('crypto');
+function authorized(req) {
+  if (!APP_PASSWORD) return true;
+  const m = /^Basic (.+)$/.exec(req.headers.authorization || '');
+  if (!m) return false;
+  const pass = Buffer.from(m[1], 'base64').toString('utf8').split(':').slice(1).join(':');
+  const a = crypto.createHash('sha256').update(pass).digest();
+  const b = crypto.createHash('sha256').update(APP_PASSWORD).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
 const server = http.createServer(async (req, res) => {
+  if (req.url === '/healthz') { res.writeHead(200); return res.end('ok'); }
+  if (!authorized(req)) {
+    res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="My Portfolio", charset="UTF-8"', 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('كلمة المرور مطلوبة / Password required');
+  }
   const url = new URL(req.url, 'http://localhost');
   const p = url.pathname;
   try {
@@ -314,9 +339,10 @@ server.on('error', (e) => {
   }
   setTimeout(() => process.exit(1), 100);
 });
-server.listen(PORT, '127.0.0.1', () => {
+server.listen(PORT, HOST, () => {
   // بعض أجهزة ويندوز تفتح localhost عبر IPv6، لذلك نستمع عليه أيضاً إن توفر
-  http.createServer((req, res) => server.emit('request', req, res)).on('error', () => {}).listen(PORT, '::1');
+  if (HOST === '127.0.0.1') http.createServer((req, res) => server.emit('request', req, res)).on('error', () => {}).listen(PORT, '::1');
+  if (!IS_LOCAL) { console.log(`  ✓ App is running on port ${PORT} (password protected)`); return; }
   console.log('');
   console.log('  ✓ التطبيق يعمل الآن. افتح هذا الرابط في المتصفح:');
   console.log(`    http://127.0.0.1:${PORT}`);

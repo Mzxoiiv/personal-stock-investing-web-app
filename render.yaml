@@ -1,0 +1,20 @@
+# إعداد الاستضافة المجانية على Render
+# المفاتيح لا تُكتب هنا: Render يطلبها منك عند الإنشاء ويحفظها بشكل سري.
+services:
+  - type: web
+    name: my-portfolio
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: node --version
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: FINNHUB_API_KEY
+        sync: false
+      - key: APP_PASSWORD
+        sync: false
+      - key: HOST
+        value: 0.0.0.0
+      - key: NODE_VERSION
+        value: "22"
