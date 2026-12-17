@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>محفظتي الاستثمارية</title>
+  <link rel="stylesheet" href="/style.css">
+  <script>
+    // تطبيق الوضع الليلي قبل رسم الصفحة لتجنّب الوميض
+    (function () {
+      var t = localStorage.getItem('theme');
+      if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+</head>
+<body>
+  <div id="demoBanner" class="banner banner-demo" hidden>
+    <strong>وضع تجريبي:</strong> جميع الأسعار هنا وهمية لعرض شكل التطبيق فقط. لا تتخذ أي قرار بناءً عليها.
+  </div>
+  <div id="keyBanner" class="banner banner-info" hidden>
+    لم تُضِف مفتاح Finnhub بعد، لذلك أسعار السوق الأمريكي <strong>متأخرة</strong> وليست مباشرة. راجع ملف «اقرأني» لمعرفة طريقة الحصول على المفتاح مجاناً.
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <h1>محفظتي</h1>
+      <span class="clock" id="clock" title="توقيت الرياض"></span>
+    </div>
+    <div class="market-status">
+      <div class="mstat" id="status-sa"></div>
+      <div class="mstat" id="status-us"></div>
+    </div>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي">
+      <span class="ico-moon">☾</span><span class="ico-sun">☀</span>
+    </button>
+  </header>
+
+  <section class="summary" id="summary" aria-label="ملخص المحفظة"></section>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" class="tab" data-tab="sa" type="button">السوق السعودي</button>
+    <button role="tab" class="tab" data-tab="us" type="button">السوق الأمريكي</button>
+  </nav>
+
+  <main id="main">
+    <!-- 1) الأسعار -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>الأسعار</h2>
+        <p class="hint" id="priceHint"></p>
+      </div>
+      <form class="inline-form" id="watchForm" autocomplete="off">
+        <label class="sr" for="watchInput">أضف سهماً لقائمة المتابعة</label>
+        <input id="watchInput" placeholder="">
+        <button class="btn" type="submit">+ متابعة</button>
+      </form>
+      <p class="form-msg" id="watchMsg" role="status"></p>
+      <div class="cards" id="cards"></div>
+    </section>
+
+    <!-- 2) المحفظة -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>محفظتي في هذا السوق</h2>
+        <div class="head-actions">
+          <button class="btn btn-ghost" type="button" id="exportBtn">تصدير نسخة احتياطية</button>
+          <label class="btn btn-ghost file-btn">استيراد<input type="file" id="importFile" accept="application/json" hidden></label>
+        </div>
+      </div>
+
+      <form class="holding-form" id="holdingForm" autocomplete="off">
+        <input type="hidden" id="hId">
+        <label>الرمز<input id="hSymbol" required></label>
+        <label>الكمية<input id="hQty" type="number" step="any" min="0" required inputmode="decimal"></label>
+        <label>متوسط سعر الشراء<input id="hAvg" type="number" step="any" min="0" required inputmode="decimal"></label>
+        <label>تاريخ الشراء<input id="hDate" type="date"></label>
+        <label>توزيعات أرباح استلمتها<input id="hDiv" type="number" step="any" min="0" inputmode="decimal" placeholder="0"></label>
+        <div class="form-actions">
+          <button class="btn" type="submit" id="hSubmit">إضافة للمحفظة</button>
+          <button class="btn btn-ghost" type="button" id="hCancel" hidden>إلغاء</button>
+        </div>
+      </form>
+      <p class="form-msg" id="holdingMsg" role="status"></p>
+
+      <div class="table-wrap">
+        <table class="holdings" id="holdings"></table>
+      </div>
+      <p class="hint small">البيانات محفوظة في متصفحك على هذا الجهاز فقط. استخدم «تصدير نسخة احتياطية» من وقت لآخر.</p>
+    </section>
+
+    <!-- الأقسام القادمة -->
+    <section class="panel coming">
+      <h2>قريباً</h2>
+      <ul class="coming-list">
+        <li><strong>فرز شركات النمو ومخطط توزيع المبلغ</strong><span>للبحث فقط، وليس نصيحة استثمارية</span></li>
+        <li><strong>الأخبار</strong><span>آخر العناوين لأسهمك</span></li>
+        <li><strong>تنبيهات الأسعار</strong><span>إشعار في المتصفح عند الوصول لسعر معيّن</span></li>
+        <li><strong>آراء المحللين</strong><span>توصيات وسعر مستهدف</span></li>
+      </ul>
+    </section>
+  </main>
+
+  <div class="tip" id="sparkTip" hidden></div>
+  <footer class="foot">
+    للاستخدام الشخصي والبحث فقط، وليس نصيحة استثمارية. الأسعار قد تكون متأخرة، والعلامة بجانب كل سعر توضّح ذلك.
+  </footer>
+  <script src="/app.js"></script>
+</body>
+</html>
