@@ -50,6 +50,9 @@ async function cached(key, ttlMs, fn) {
   return v;
 }
 
+const screener = require('./screener')({ fetchJSON, getKey: () => FINNHUB_KEY, demo: DEMO, dataDir: path.join(__dirname, 'data') });
+let checkCache = null;
+
 const SYMBOL_RE = { us: /^[A-Z][A-Z0-9.\-]{0,9}$/, sa: /^\d{4}$/ };
 
 // ---------- 3) مصادر البيانات ----------
@@ -263,6 +266,15 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { fetchedAt: Date.now(), results });
     }
     if (p === '/api/fx') return json(res, 200, await getFx());
+    if (p === '/api/screener') return json(res, 200, screener.get(url.searchParams.get('market')));
+    if (p === '/api/screener/refresh' && req.method === 'POST') {
+      const ok = screener.refresh(url.searchParams.get('market'), url.searchParams.get('force') === '1');
+      return json(res, ok ? 202 : 400, { started: ok });
+    }
+    if (p === '/api/check') {
+      if (!checkCache || Date.now() - checkCache.t > 10 * 60000 || url.searchParams.get('force') === '1') checkCache = { t: Date.now(), v: await screener.check() };
+      return json(res, 200, checkCache.v);
+    }
     if (p === '/api/stream') {
       const symbols = parseSymbols('us', url.searchParams.get('symbols')).slice(0, MAX_WS_SYMBOLS);
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
